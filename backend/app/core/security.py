@@ -102,8 +102,12 @@ def validate_url(url: str, allow_private: bool = False) -> Tuple[bool, Optional[
         if not allow_private and is_prohibited_ip(host):
             return False, f"Destination IP '{host}' belongs to prohibited private/loopback/cloud-metadata space (SSRF blocked).", None
 
-    # Port checking
-    port = parsed.port
+    # Port checking — parsed.port raises ValueError for non-integer port strings
+    # (e.g. http://javascript:alert(1) parsed as host=javascript, port=alert(1))
+    try:
+        port = parsed.port
+    except ValueError:
+        return False, "URL contains a malformed or non-integer port value.", None
     if port is not None and port not in (80, 443, 8080, 8443):
         # We allow common web ports, but flag non-standard ones in feature extraction
         pass

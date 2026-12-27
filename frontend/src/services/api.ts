@@ -5,8 +5,9 @@ import type {
   HealthStatus,
   SystemSettings
 } from '../types';
+import { API_V1 } from '../config';
 
-const API_BASE = 'http://127.0.0.1:8000/api/v1';
+const API_BASE = API_V1;
 
 export async function scanUrl(url: string, deepCheck: boolean = true): Promise<ScanResponse> {
   const resp = await fetch(`${API_BASE}/scan/url`, {

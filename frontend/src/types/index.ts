@@ -1,3 +1,11 @@
+export interface ExtractedIdentifier {
+  type: 'indian_mobile' | 'email_address' | 'upi_vpa' | 'pan' | 'aadhaar' | 'url' | 'domain';
+  masked_value: string;
+  confidence: 'high' | 'medium' | 'low';
+  validation_status: string;
+  source_location: string;
+}
+
 export interface IndicatorItem {
   category: string;
   severity: 'low' | 'medium' | 'high' | 'critical';
@@ -39,6 +47,7 @@ export interface ScanResponse {
   layers?: DetectionLayers;
   extracted_urls?: Array<{ url: string; suspicious: boolean; indicators: string[] }>;
   suspicious_phrases?: string[];
+  extracted_identifiers?: ExtractedIdentifier[];
   created_at: string;
 }
 

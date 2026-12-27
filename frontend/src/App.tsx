@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { Globe, MessageSquare, Mail, History } from 'lucide-react';
+import { LayoutDashboard, Globe, MessageSquare, Mail, History } from 'lucide-react';
 import { CyberHeader } from './components/CyberHeader';
 import { CyberFooter } from './components/CyberFooter';
+import { Dashboard } from './components/Dashboard';
 import { UrlScanner } from './components/UrlScanner';
 import { MessageScanner } from './components/MessageScanner';
 import { EmailAnalyzer } from './components/EmailAnalyzer';
@@ -11,7 +12,7 @@ import type { LogEntry } from './components/CyberConsole';
 import { getHealth } from './services/api';
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<'url' | 'message' | 'email' | 'history'>('url');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'url' | 'message' | 'email' | 'history'>('dashboard');
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isOnline, setIsOnline] = useState(false);
   const [aiStatus, setAiStatus] = useState({
@@ -23,13 +24,13 @@ export function App() {
     {
       id: 'init-1',
       time: new Date().toLocaleTimeString(),
-      text: 'System initialized...',
-      type: 'normal'
+      text: 'SOC detection engine initialized. Security protocols ready.',
+      type: 'info'
     },
     {
       id: 'init-2',
       time: new Date().toLocaleTimeString(),
-      text: 'Waiting for input...',
+      text: 'Ready for URL, message, or email payload inspection.',
       type: 'normal'
     }
   ]);
@@ -67,19 +68,6 @@ export function App() {
 
   return (
     <>
-      {/* Background Matrix Effect */}
-      <div className="bg-code">
-        {Array.from({ length: 40 })
-          .map(
-            () =>
-              '01X@#$%&<>[]{} ' +
-              Math.random().toString(36).substring(2, 15) +
-              ' 010101 SECURE_STREAM_TOKEN_PHISH_DETECTOR ' +
-              Math.random().toString(36).substring(2, 15)
-          )
-          .join('\n')}
-      </div>
-
       <div className="cyber-window">
         {/* Header */}
         <CyberHeader
@@ -89,12 +77,20 @@ export function App() {
         />
 
         {/* Navigation Tabs */}
-        <div className="cyber-nav">
+        <nav className="cyber-nav" aria-label="Investigation Vector Navigation">
+          <button
+            className={`nav-tab ${activeTab === 'dashboard' ? 'active' : ''}`}
+            onClick={() => setActiveTab('dashboard')}
+          >
+            <LayoutDashboard size={15} />
+            <span>SOC DASHBOARD</span>
+          </button>
+
           <button
             className={`nav-tab ${activeTab === 'url' ? 'active' : ''}`}
             onClick={() => setActiveTab('url')}
           >
-            <Globe size={16} />
+            <Globe size={15} />
             <span>URL SCANNER</span>
           </button>
 
@@ -102,7 +98,7 @@ export function App() {
             className={`nav-tab ${activeTab === 'message' ? 'active' : ''}`}
             onClick={() => setActiveTab('message')}
           >
-            <MessageSquare size={16} />
+            <MessageSquare size={15} />
             <span>MESSAGE SCANNER</span>
           </button>
 
@@ -110,7 +106,7 @@ export function App() {
             className={`nav-tab ${activeTab === 'email' ? 'active' : ''}`}
             onClick={() => setActiveTab('email')}
           >
-            <Mail size={16} />
+            <Mail size={15} />
             <span>EMAIL ANALYZER</span>
           </button>
 
@@ -118,12 +114,19 @@ export function App() {
             className={`nav-tab ${activeTab === 'history' ? 'active' : ''}`}
             onClick={() => setActiveTab('history')}
           >
-            <History size={16} />
-            <span>SCAN HISTORY</span>
+            <History size={15} />
+            <span>AUDIT HISTORY</span>
           </button>
-        </div>
+        </nav>
 
         {/* Active Tab View */}
+        {activeTab === 'dashboard' && (
+          <Dashboard
+            onNavigate={(tab) => setActiveTab(tab)}
+            isOnline={isOnline}
+            aiStatus={aiStatus}
+          />
+        )}
         {activeTab === 'url' && (
           <UrlScanner addLog={addLog} logs={logs} onScanComplete={checkSystemHealth} />
         )}

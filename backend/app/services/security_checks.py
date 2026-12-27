@@ -56,7 +56,12 @@ async def perform_security_checks(
             unverified.append("DNS Resolution (Domain could not be resolved; host may be inactive or non-existent)")
 
     # 2. TLS/SSL Certificate Inspection
-    tls_data: Dict[str, Any] = {"https": scheme == "https", "valid": False}
+    # For HTTP URLs, TLS is not applicable — do not mark as "valid: False" (which implies failure).
+    tls_data: Dict[str, Any] = {
+        "https": scheme == "https",
+        "valid": False,
+        "not_applicable": scheme != "https",  # True when TLS check is irrelevant to this URL
+    }
     if scheme == "https" and dns_success and not is_ip_address(hostname):
         try:
             ctx = ssl.create_default_context()
@@ -110,7 +115,7 @@ async def perform_security_checks(
         try:
             async with httpx.AsyncClient(
                 follow_redirects=False,
-                verify=False,
+                verify=True,
                 timeout=httpx.Timeout(timeout, connect=2.0)
             ) as client:
                 for hop in range(settings.MAX_REDIRECTS):
@@ -156,6 +161,27 @@ async def perform_security_checks(
                         else:
                             final_url = current_url
                             break
+                    except httpx.ConnectError as conn_err:
+                        # httpx wraps ssl.SSLError inside ConnectError for TLS failures.
+                        # Distinguish TLS verification failures from plain connection errors.
+                        cause = conn_err.__cause__
+                        if isinstance(cause, ssl.SSLError):
+                            indicators.append({
+                                "category": "Layer 2: Redirect Safety",
+                                "severity": "high",
+                                "name": "Invalid TLS Certificate on Redirect Target",
+                                "description": (
+                                    f"Redirect hop '{current_url}' failed TLS verification "
+                                    f"({cause.reason if hasattr(cause, 'reason') else str(cause)}). "
+                                    "Self-signed or invalid certificates on redirect targets are a strong phishing signal."
+                                ),
+                                "evidence": str(cause)
+                            })
+                        else:
+                            # Network connectivity issue — not a confirmed indicator
+                            unverified.append(f"Redirect hop unreachable: {conn_err}")
+                        final_url = current_url
+                        break
                     except Exception:
                         final_url = current_url
                         break

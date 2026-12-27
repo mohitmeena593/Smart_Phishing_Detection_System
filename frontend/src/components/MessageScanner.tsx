@@ -28,15 +28,14 @@ export const MessageScanner: React.FC<Props> = ({ addLog, logs, onScanComplete }
   const handleScan = async () => {
     const trimmed = content.trim();
     if (!trimmed) {
-      addLog('ERROR: Message text is empty! Paste an SMS or WhatsApp message.', 'error');
+      addLog('ERROR: Message content is empty. Paste an SMS or messaging chat text.', 'error');
       return;
     }
 
     setLoading(true);
     setResult(null);
     addLog('Initiating Natural Language & Social Engineering inspection protocol...');
-    addLog('Extracting embedded URLs without executing or loading links...', 'info');
-    addLog('Scanning for urgency coercion, OTP theft, and financial bait patterns...', 'info');
+    addLog('Scanning for urgency coercion, OTP theft triggers, and banking bait patterns...', 'info');
 
     try {
       const resp = await scanMessage(trimmed, senderInfo.trim() || undefined);
@@ -57,34 +56,69 @@ export const MessageScanner: React.FC<Props> = ({ addLog, logs, onScanComplete }
   return (
     <div className="content">
       <div className="label-row">
-        <span>Message Payload Stream (SMS / WhatsApp)</span>
-        <span>{content.length} CHARACTERS</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <MessageSquare size={16} className="text-cyan" />
+          <span>Message Stream (SMS / WhatsApp / Telegram)</span>
+        </div>
+        <span className="label-counter">{content.length} CHARS</span>
       </div>
 
       <textarea
         className="stream-textarea"
-        placeholder="Paste suspicious SMS, WhatsApp message, or chat text here..."
+        placeholder="Paste suspicious SMS, WhatsApp message, or chat text here (e.g. 'Dear customer, your bank account has been suspended. Update KYC now at http://bit.ly/fake-bank')..."
         value={content}
         onChange={(e) => setContent(e.target.value)}
         disabled={loading}
       />
 
+      <div className="preset-row">
+        <span className="preset-label">TRY SAMPLE:</span>
+        <button
+          type="button"
+          className="preset-chip"
+          disabled={loading}
+          onClick={() => {
+            setContent('URGENT: Your bank account will be suspended. Share your OTP immediately to verify: http://example.com/login');
+            setSenderInfo('+919876543210');
+          }}
+        >
+          OTP Theft SMS
+        </button>
+        <button
+          type="button"
+          className="preset-chip"
+          disabled={loading}
+          onClick={() => {
+            setContent('Electricity will be disconnected tonight. Pay bill immediately via UPI scam-pay@ybl or call 9876543210.');
+            setSenderInfo('');
+          }}
+        >
+          Utility &amp; UPI Scam
+        </button>
+        <button
+          type="button"
+          className="preset-chip"
+          disabled={loading}
+          onClick={() => {
+            setContent('Meeting scheduled for tomorrow at 10 AM in conference room B.');
+            setSenderInfo('');
+          }}
+        >
+          Safe Message
+        </button>
+      </div>
+
       <div style={{ marginTop: '12px' }}>
+        <label className="label-row" style={{ marginBottom: '6px' }}>
+          <span>Sender Identifier (Optional)</span>
+        </label>
         <input
           type="text"
-          placeholder="Sender info (optional phone number or handle, e.g. +91 9876543210 or 'BankAlert')"
+          className="soc-input"
+          placeholder="e.g. +91 9876543210, 'HDFC-ALERT', or '@TelegramHandle'"
           value={senderInfo}
           onChange={(e) => setSenderInfo(e.target.value)}
           disabled={loading}
-          style={{
-            width: '100%',
-            padding: '10px 14px',
-            background: '#f0f4f8',
-            border: '1.5px solid #cbd5e1',
-            borderRadius: '6px',
-            fontFamily: 'var(--font-mono)',
-            fontSize: '13px'
-          }}
         />
       </div>
 
@@ -94,8 +128,8 @@ export const MessageScanner: React.FC<Props> = ({ addLog, logs, onScanComplete }
           onClick={handleScan}
           disabled={loading || !content.trim()}
         >
-          <MessageSquare size={18} />
-          {loading ? 'ANALYZING MESSAGE...' : 'SCAN MESSAGE'}
+          <MessageSquare size={16} />
+          <span>{loading ? 'ANALYZING MESSAGE...' : 'SCAN MESSAGE'}</span>
         </button>
 
         <button
@@ -103,27 +137,53 @@ export const MessageScanner: React.FC<Props> = ({ addLog, logs, onScanComplete }
           onClick={handleClear}
           disabled={loading || !content}
         >
-          <RotateCcw size={18} />
-          CLEAR TEXT
+          <RotateCcw size={16} />
+          <span>CLEAR INPUT</span>
         </button>
       </div>
 
-      {/* Cyber Console */}
-      <CyberConsole logs={logs} />
-
-      {/* Extracted URLs Preview (Protected) */}
+      {/* Embedded Safe Link Preview */}
       {result?.extracted_urls && result.extracted_urls.length > 0 && (
-        <div style={{ marginTop: '16px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '14px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontFamily: 'var(--font-cyber)', fontSize: '13px', fontWeight: 700, color: '#0f172a' }}>
-            <LinkIcon size={16} color="#00a2ff" />
-            <span>EXTRACTED LINKS (SAFE PREVIEW - NO AUTO-LOAD)</span>
+        <div className="soc-panel" style={{ marginTop: '18px' }}>
+          <div className="soc-panel-header">
+            <div className="soc-panel-title">
+              <LinkIcon size={15} className="text-cyan" />
+              <span>EXTRACTED LINK PREVIEWS ({result.extracted_urls.length})</span>
+            </div>
+            <span className="soc-pill soc-pill-info">SAFE PREVIEW - NO EXECUTION</span>
           </div>
-          <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            {result.extracted_urls.map((link, idx) => (
-              <div key={idx} style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', background: '#f8fafc', padding: '6px 10px', borderRadius: '4px', display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: '#0f172a' }}>{link.url}</span>
-                <span style={{ color: link.suspicious ? '#dc2626' : '#16a34a', fontWeight: 700 }}>
-                  {link.suspicious ? 'FLAGGED' : 'CLEAN'}
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            {result.extracted_urls.map((u, i) => (
+              <div
+                key={i}
+                style={{
+                  background: 'var(--soc-bg-surface)',
+                  border: `1px solid ${u.suspicious ? 'rgba(239, 68, 68, 0.4)' : 'var(--soc-border-subtle)'}`,
+                  borderRadius: '6px',
+                  padding: '10px 14px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '8px'
+                }}
+              >
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '12.5px', color: u.suspicious ? '#fca5a5' : 'var(--soc-text-primary)', wordBreak: 'break-all' }}>
+                  {u.url}
+                </div>
+                <span
+                  style={{
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    padding: '2px 8px',
+                    borderRadius: '4px',
+                    background: u.suspicious ? 'rgba(239, 68, 68, 0.2)' : 'rgba(16, 185, 129, 0.2)',
+                    color: u.suspicious ? '#f87171' : '#34d399'
+                  }}
+                >
+                  {u.suspicious ? 'FLAGGED AS SUSPICIOUS' : 'NO OBVIOUS ANOMALIES'}
                 </span>
               </div>
             ))}
@@ -131,7 +191,10 @@ export const MessageScanner: React.FC<Props> = ({ addLog, logs, onScanComplete }
         </div>
       )}
 
-      {/* Results */}
+      {/* Cyber Console */}
+      <CyberConsole logs={logs} />
+
+      {/* Scan Results */}
       {result && <ScanResults result={result} />}
     </div>
   );

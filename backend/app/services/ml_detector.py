@@ -67,10 +67,20 @@ def predict_url_phishing_probability(url: str, features: Optional[Dict[str, Any]
         probs = model.predict_proba(X)[0]
         # Class 1 is Phishing
         phish_prob = round(float(probs[1]), 4)
+        # Detect extreme predictions (0.0 or 1.0) which indicate the model may be dominated
+        # by a single binary feature (commonly is_https in datasets where HTTP == phishing).
+        is_extreme = phish_prob >= 0.9999 or phish_prob <= 0.0001
         debug_meta = {
             "model_type": metadata.get("model_type", "RandomForest") if metadata else "RandomForest",
             "metrics": metadata.get("metrics") if metadata else {},
-            "calibrated": True
+            "calibrated": True,
+            "is_extreme_prediction": is_extreme,
+            "extreme_prediction_note": (
+                "Model output is at a probability boundary (0% or 100%). "
+                "This may indicate feature dominance (e.g. is_https) rather than a "
+                "multi-feature phishing signal. The aggregated risk score should be "
+                "interpreted alongside structural and threat intelligence evidence."
+            ) if is_extreme else None,
         }
 
     # Add indicators based on calibrated probability threshold

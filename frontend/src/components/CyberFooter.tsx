@@ -11,7 +11,7 @@ export const CyberFooter: React.FC<Props> = ({ verifiedConnection }) => {
       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
         {verifiedConnection && (
           <span title="Verified Local TLS/API Connection">
-            <Lock size={12} color="#00ff66" />
+            <Lock size={12} color="#10b981" />
           </span>
         )}
         <span>SECURE CONNECTION ESTABLISHED // CREATED BY</span>

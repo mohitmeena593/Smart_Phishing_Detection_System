@@ -7,7 +7,7 @@ class Settings(BaseSettings):
     """
     Application configuration loaded from environment variables or .env file.
     """
-    HOST: str = "127.0.0.1"
+    HOST: str = "0.0.0.0"
     PORT: int = 8000
     DEBUG: bool = False
     CORS_ORIGINS: List[str] = [

@@ -2,7 +2,7 @@ import re
 import uuid
 from typing import Dict, Any, List, Tuple, Optional
 from datetime import datetime, timezone
-from backend.app.services.feature_extractor import extract_url_features
+from backend.app.services.feature_extractor import extract_url_features, SENSITIVE_KEYWORDS
 from backend.app.services.threat_intel import lookup_threat_intelligence
 from backend.app.services.ollama_service import generate_llm_explanation
 
@@ -168,14 +168,30 @@ async def analyze_email_content(
         features, url_inds = extract_url_features(norm_link)
         intel, intel_inds, _ = await lookup_threat_intelligence(norm_link)
 
-        is_susp = bool(features.get("has_brand_impersonation") or features.get("is_ip_domain") or intel.get("matched"))
+        # Determine whether this link is suspicious:
+        # - Brand impersonation or IP domain: strong structural signal
+        # - Threat feed match: definitive confirmation
+        # - Multiple sensitive credential/action keywords anywhere in a non-HTTPS link: contextual signal.
+        #   NOTE: feature_extractor counts keywords in path+query only. In an email context, keywords
+        #   in the hostname (e.g. account-security.login.verify-now.example.com) are equally relevant,
+        #   so we scan the full URL string instead of relying on the path-scoped feature count.
+        has_structural = bool(features.get("has_brand_impersonation") or features.get("is_ip_domain"))
+        has_intel_match = bool(intel.get("matched"))
+        full_url_keyword_count = sum(1 for kw in SENSITIVE_KEYWORDS if kw in norm_link.lower())
+        has_suspicious_keywords = (
+            not features.get("is_https")
+            and full_url_keyword_count >= 2
+        )
+        is_susp = has_structural or has_intel_match or has_suspicious_keywords
+
+        link_indicator_names = [i["name"] for i in url_inds + intel_inds]
         analyzed_links.append({
             "url": link,
             "suspicious": is_susp,
-            "indicators": [i["name"] for i in url_inds + intel_inds]
+            "indicators": link_indicator_names
         })
 
-        if intel.get("matched"):
+        if has_intel_match:
             indicators.append({
                 "category": "Body Link",
                 "severity": "critical",
@@ -184,7 +200,7 @@ async def analyze_email_content(
                 "evidence": link
             })
             score += 45.0
-        elif is_susp:
+        elif has_structural:
             indicators.append({
                 "category": "Body Link",
                 "severity": "high",
@@ -193,6 +209,19 @@ async def analyze_email_content(
                 "evidence": link
             })
             score += 30.0
+        elif has_suspicious_keywords:
+            indicators.append({
+                "category": "Body Link",
+                "severity": "medium",
+                "name": "Suspicious Login/Credential Link in Email",
+                "description": (
+                    f"Embedded link '{link}' uses HTTP (not HTTPS) and contains "
+                    f"{full_url_keyword_count} credential/action keyword(s) "
+                    "(e.g. login, verify, account-security) commonly found in phishing lure URLs."
+                ),
+                "evidence": link
+            })
+            score += 20.0
 
     # 5. Suspicious Attachment References
     for ext_pat in SUSPICIOUS_EXTENSIONS:
@@ -210,7 +239,17 @@ async def analyze_email_content(
 
     # 6. Urgency & Credential Solicitation in Subject / Body
     combined_lower = combined_text.lower()
-    if any(k in combined_lower for k in ["password expired", "verify your account", "mailbox quota", "immediate action", "suspended account"]):
+    URGENCY_KEYWORDS = [
+        "password expired", "verify your account", "mailbox quota",
+        "immediate action", "suspended account",
+        # Broader patterns that also catch the reported test case
+        "will be suspended", "access will be suspended", "account access",
+        "account suspended", "verify now", "action required",
+        "confirm your identity", "click here to verify", "update your information",
+        "your account has been", "limited access", "unusual activity",
+    ]
+    matched_urgency = [kw for kw in URGENCY_KEYWORDS if kw in combined_lower]
+    if matched_urgency:
         indicators.append({
             "category": "Social Engineering",
             "severity": "medium",
