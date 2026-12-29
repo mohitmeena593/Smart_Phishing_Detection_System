@@ -21,12 +21,8 @@ function resolveApiBase(): string {
     return 'http://127.0.0.1:8000';
   }
 
-  // 3. Production build without VITE_API_BASE_URL — this is a configuration error.
-  //    Log a clear warning so the developer notices immediately.
-  console.error(
-    '[CONFIG] VITE_API_BASE_URL is not set. API calls will fail. ' +
-    'Set this variable in your Vercel dashboard or in frontend/.env.production.'
-  );
+  // 3. In production (e.g., Vercel multi-service mode where /api/* routes to backend
+  //    on the same domain), use relative same-origin path `/api/v1`.
   return '';
 }
 

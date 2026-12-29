@@ -17,8 +17,8 @@ class Settings(BaseSettings):
         "http://127.0.0.1:3000"
     ]
 
-    # Database
-    DATABASE_PATH: str = "phishing_detector.db"
+    # Database (use writable /tmp on Vercel serverless; local file otherwise)
+    DATABASE_PATH: str = "/tmp/phishing_detector.db" if os.environ.get("VERCEL") else "phishing_detector.db"
 
     # Ollama Local AI
     OLLAMA_BASE_URL: str = "http://127.0.0.1:11434"
