@@ -1,0 +1,21 @@
+.git
+.gitignore
+.env
+.env.*
+.pytest_cache
+__pycache__
+*.pyc
+*.pyo
+*.db
+*.sqlite3
+frontend
+node_modules
+backup
+presentation_assets
+presentation_preview
+report_screenshots
+*.pptx
+*.pdf
+*.docx
+*.bat
+Smart Phishing Detection System
